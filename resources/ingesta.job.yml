@@ -43,6 +43,20 @@ resources:
               - '--tabla'
               - '${var.catalog}.${resources.schemas.bronze.name}.ree_bronze'
           environment_key: default
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          python_wheel_task:
+            package_name: energy_databricks
+            entry_point: silver
+            parameters:
+              - '--bronze'
+              - '${var.catalog}.${resources.schemas.bronze.name}.ree_bronze'
+              - '--checkpoint'
+              - '/Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.checkpoints.name}/ree_silver'
+              - '--silver'
+              - '${var.catalog}.${resources.schemas.silver.name}.ree_silver'
+          environment_key: default
       environments:
         - environment_key: default
           spec:
