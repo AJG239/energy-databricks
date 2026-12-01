@@ -1,4 +1,4 @@
-from pyspark.sql import DataFrame, Window
+from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 CLAVE = ["widget", "indicador_id", "ts_utc"]
@@ -40,3 +40,37 @@ def deduplicar(df: DataFrame) -> DataFrame:
     sin_duplicados = df.withColumn("rn", F.row_number().over(window)).filter("rn = 1").drop("rn")
 
     return sin_duplicados
+
+
+def merge_silver(df: DataFrame, tabla: str) -> None:
+    spark = df.sparkSession
+
+    if not spark.catalog.tableExists(tabla):
+        df.write.saveAsTable(tabla)
+        return
+
+    df.createOrReplaceTempView("cambios")
+    condicion = " AND ".join(f"t.{c} = s.{c}" for c in CLAVE)
+
+    spark.sql(f"""
+        MERGE INTO {tabla} as t
+        USING cambios AS s
+        ON {condicion}
+        WHEN MATCHED AND s.version > t.version THEN UPDATE SET *
+        WHEN NOT MATCHED THEN INSERT *
+    """)
+
+
+def cargar_silver(spark: SparkSession, tabla_bronze: str, ruta_checkpoint: str, tabla_silver: str) -> None:
+
+    def procesar_por_lote(lote: DataFrame, id_lote: int) -> None:
+        merge_silver(deduplicar(aplanar(lote)), tabla_silver)
+
+    (
+        spark.readStream.table(tabla_bronze)
+        .writeStream.foreachBatch(procesar_por_lote)
+        .option("checkpointLocation", ruta_checkpoint)
+        .trigger(availableNow=True)
+        .start()
+        .awaitTermination()
+    )
