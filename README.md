@@ -1,6 +1,6 @@
 # Plataforma de datos del mercado eléctrico español (Databricks)
 
-> En construcción. Fase actual: bronze y silver.
+> En construcción. Fase actual: gold.
 
 ## 1. Problema y objetivo
 ¿Cómo evolucionan el precio y la demanda eléctrica en España? ¿Qué peso tienen las renovables y la meteorología? ¿Se puede prever la demanda del día siguiente?
@@ -55,11 +55,13 @@ El job `ingesta_ree` descarga precios, demanda y generación de la API REData de
     databricks bundle run ingesta_ree -t dev --params inicio=2024-01-01,fin=2024-12-31
 
     # Tests
-    uv run pytest tests/unit/ -v --noconftest
+    uv run pytest tests/unit/ -v
 
 ## 5. Decisiones técnicas
 - [ADR 0001 – Arquitectura medallion](docs/adr/0001-arquitectura-medallion.md)
 - [ADR 0002 – Landing inmutable con idempotencia en silver](docs/adr/0002-landing-inmutable.md)
+- [ADR 0003 - Auto Loader con MERGE en un job frente a Lakeflow Declarative Pipelines](docs/adr/0003-auto-loader-y-merge.md)
+- [ADR 0004 - Guardar el tiempo en UTC y añadir la fecha local](docs/adr/0004-auto-loader-y-merge.md)
 - [Exploración de la API de REE](docs/exploracion_ree.md)
 
 ## 6. Resultados
