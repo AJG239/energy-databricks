@@ -203,3 +203,30 @@ def test_separar_manda_a_comprobacion_las_filas_invalidas(spark):
 
     assert validas.count() == 1
     assert sorted(r["comprobar"] for r in invalidas.collect()) == ["demanda < 0", "valor nulo"]
+
+
+def test_precios_negativo_comprobar_filas_invalidas(spark):
+    bronze = spark.createDataFrame(
+        [
+            fila_bronze(
+                "precios",
+                [
+                    (
+                        "1001",
+                        "PVPC",
+                        None,
+                        "2025-11-01T10:00:00.000+01:00",
+                        [
+                            ("2025-01-01T01:00:00.000+01:00", -5.0),
+                        ],
+                    ),
+                ],
+            ),
+        ],
+        ESQUEMA_BRONZE,
+    )
+
+    validas, invalidas = separar_invalida(aplanar(bronze))
+
+    assert invalidas.count() == 0
+    assert validas.first()["valor"] == -5.0
