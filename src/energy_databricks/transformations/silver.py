@@ -45,9 +45,7 @@ def deduplicar(df: DataFrame) -> DataFrame:
 def merge_silver(df: DataFrame, tabla: str) -> None:
     spark = df.sparkSession
 
-    if not spark.catalog.tableExists(tabla):
-        df.write.saveAsTable(tabla)
-        return
+    crear_tabla_silver(spark, tabla)
 
     df.createOrReplaceTempView("cambios")
     condicion = " AND ".join(f"t.{c} = s.{c}" for c in CLAVE)
@@ -92,3 +90,21 @@ def separar_invalida(df: DataFrame) -> tuple[DataFrame, DataFrame]:
     invalido = df_comprobar.filter(F.col("comprobar").isNotNull())
 
     return valido, invalido
+
+
+def crear_tabla_silver(spark: SparkSession, tabla: str) -> None:
+    spark.sql(f"""
+        CREATE TABLE IF NOT EXISTS {tabla} (
+            widget        STRING    COMMENT 'Widget de REE: precios, demanda o generacion',
+            indicador_id  STRING    COMMENT 'Id del indicador en REE (p. ej. 1001 = PVPC)',
+            indicador     STRING    COMMENT 'Nombre del indicador',
+            tipo          STRING    COMMENT 'Renovable / No-Renovable / total (solo generación)',
+            ts_utc        TIMESTAMP COMMENT 'Instante del dato en UTC',
+            fecha_local   DATE      COMMENT 'Día en hora de Madrid (agrupar por días)',
+            valor         DOUBLE    COMMENT 'Valor: €/MWh (precios), MW (demanda), MWh/día (generación)',
+            version       TIMESTAMP COMMENT 'last-update de REE: fecha de la revisión del dato',
+            _source_file  STRING    COMMENT 'Fichero de landing de origen',
+            _ingested_at  TIMESTAMP COMMENT 'Momento de carga en bronze'
+        )
+        COMMENT 'REE en formato largo: una fila por widget, indicador e instante. Clave: widget + indicador_id + ts_utc. Se queda la revisión más reciente de REE.'
+    """)

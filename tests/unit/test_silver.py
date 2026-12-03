@@ -176,7 +176,7 @@ def test_deduplicar_desempata_entre_dos_ficheros_con_mismo_last_update(spark):
     assert resultado.first()["_source_file"] == "f2.json"
 
 
-def test_separar_manda_a_cuarentena_las_filas_invalidas(spark):
+def test_separar_manda_a_comprobacion_las_filas_invalidas(spark):
     bronze = spark.createDataFrame(
         [
             fila_bronze(
