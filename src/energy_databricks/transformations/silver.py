@@ -64,7 +64,9 @@ def merge_silver(df: DataFrame, tabla: str) -> None:
 def cargar_silver(spark: SparkSession, tabla_bronze: str, ruta_checkpoint: str, tabla_silver: str) -> None:
 
     def procesar_por_lote(lote: DataFrame, id_lote: int) -> None:
-        merge_silver(deduplicar(aplanar(lote)), tabla_silver)
+        valido, invalido = separar_invalida(aplanar(lote))
+        merge_silver(deduplicar(valido), tabla_silver)
+        invalido.write.mode("append").saveAsTable(tabla_silver + "_datos_no_validos")
 
     (
         spark.readStream.table(tabla_bronze)
@@ -74,3 +76,19 @@ def cargar_silver(spark: SparkSession, tabla_bronze: str, ruta_checkpoint: str, 
         .start()
         .awaitTermination()
     )
+
+
+def separar_invalida(df: DataFrame) -> tuple[DataFrame, DataFrame]:
+    comprobar = (
+        F.when(F.col("valor").isNull(), "valor nulo")
+        .when(F.col("ts_utc").isNull(), "ts_utc nulo")
+        .when(F.col("version").isNull(), "version nula")
+        .when((F.col("widget") == "demanda") & (F.col("valor") <= 0), "demanda < 0")
+    )
+
+    df_comprobar = df.withColumn("comprobar", comprobar)
+
+    valido = df_comprobar.filter(F.col("comprobar").isNull()).drop("comprobar")
+    invalido = df_comprobar.filter(F.col("comprobar").isNotNull())
+
+    return valido, invalido

@@ -4,7 +4,7 @@ from datetime import date, datetime
 import pytest
 from pyspark.sql import functions as F
 
-from energy_databricks.transformations.silver import aplanar, deduplicar
+from energy_databricks.transformations.silver import aplanar, deduplicar, separar_invalida
 
 # Proviene del DESCRIBE que se le realiza al esquema, se hace así para que los tests no dependan de lo que infiera Auto Loader
 ESQUEMA_BRONZE = (
@@ -50,14 +50,26 @@ def test_aplanar_de_una_fila_por_indicador_e_instancia(spark):
                         [("2025-01-01T00:00:00.000+01:00", 90.0), ("2025-01-01T01:00:00.000+01:00", 95.0)],
                     ),
                 ],
-            )
+            ),
+            fila_bronze(
+                "demanda",
+                [
+                    (
+                        "10297",
+                        "demanda",
+                        None,
+                        "2025-11-01T10:00:00.000+01:00",
+                        [("2025-10-26T02:00:00.000+02:00", -19000.0), ("2025-10-26T02:00:00.000+01:00", 18900.0)],
+                    ),
+                ],
+            ),
         ],
         ESQUEMA_BRONZE,
     )
 
     resultado = aplanar(bronze)
 
-    assert resultado.count() == 4
+    assert resultado.count() == 6
 
 
 def test_aplanar_cambio_de_hora_de_dos_instancias_distintas(spark):
@@ -162,3 +174,32 @@ def test_deduplicar_desempata_entre_dos_ficheros_con_mismo_last_update(spark):
 
     assert resultado.count() == 1
     assert resultado.first()["_source_file"] == "f2.json"
+
+
+def test_separar_manda_a_cuarentena_las_filas_invalidas(spark):
+    bronze = spark.createDataFrame(
+        [
+            fila_bronze(
+                "demanda",
+                [
+                    (
+                        "10297",
+                        "Demanda",
+                        None,
+                        "2025-11-01T10:00:00.000+01:00",
+                        [
+                            ("2025-01-01T00:00:00.000+01:00", 21000.0),
+                            ("2025-01-01T01:00:00.000+01:00", -5.0),
+                            ("2025-01-01T02:00:00.000+01:00", None),
+                        ],
+                    ),
+                ],
+            )
+        ],
+        ESQUEMA_BRONZE,
+    )
+
+    validas, invalidas = separar_invalida(aplanar(bronze))
+
+    assert validas.count() == 1
+    assert sorted(r["comprobar"] for r in invalidas.collect()) == ["demanda < 0", "valor nulo"]
