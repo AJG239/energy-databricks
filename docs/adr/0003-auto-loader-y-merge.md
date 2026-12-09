@@ -1,7 +1,7 @@
 # ADR 0003: Auto Loader con MERGE en un job frente a Lakeflow Declarative Pipelines
 
 - Estado: Aceptado
-- Fecha: 2026-11-26
+- Fecha: 26/11/2026
 
 ## Contexto
 

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import requests
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
-from energy_databricks.ingestion.config import BASE_URL, FORMATO_FECHA, WIDGETS
+from energy_databricks.ingestion.config import BASE_URL, FORMATO_FECHA
 
 
 def trocear_rango(inicio: datetime, fin: datetime, max_dias: int) -> list[tuple[datetime, datetime]]:
@@ -34,7 +34,7 @@ def trocear_rango(inicio: datetime, fin: datetime, max_dias: int) -> list[tuple[
 
 def construir_params(cfg: dict, inicio: datetime, fin: datetime) -> dict:
     """
-    Primera versión de construcción de parámetros para poder enviarlos junto con la petición a la url
+    Construcción de parámetros para poder enviarlos junto con la petición a la url
     """
 
     params = {
@@ -50,6 +50,10 @@ def construir_params(cfg: dict, inicio: datetime, fin: datetime) -> dict:
 
 
 def es_transitorio(exc: Exception) -> bool:
+    """
+    Decide si un error de la API merece reintento: red, 429 o del 500 al 599 sí el servidor falla; el resto no.
+    """
+
     if isinstance(exc, (requests.Timeout, requests.ConnectionError)):
         return True
 
@@ -73,8 +77,7 @@ def es_transitorio(exc: Exception) -> bool:
 )
 def pedir_widget(cfg: dict, inicio: datetime, fin: datetime) -> dict:
     """
-    Realizar petición a la url de ree para pedir los datos, en caso de que error
-    guardar el error y la razón de este mismo
+    Realizar petición a la url de ree para pedir los datos
     """
 
     url = f"{BASE_URL}{cfg['category']}/{cfg['widget']}"
@@ -84,27 +87,3 @@ def pedir_widget(cfg: dict, inicio: datetime, fin: datetime) -> dict:
     resp.raise_for_status()
 
     return resp.json()
-
-
-if __name__ == "__main__":
-    """
-    Comprobación del time_trunc a day
-
-    cfg = WIDGETS["generacion"]
-    datos = pedir_widget(cfg, datetime(2024, 1, 1), datetime(2024, 12, 31, 23, 59))
-    print(len(datos["included"][0]["attributes"]["values"]))   # ¿366? (2024 es bisiesto)
-    """
-
-    for t in trocear_rango(datetime(2025, 1, 1), datetime(2025, 3, 31, 23, 59), 30):
-        print(t)
-
-    print(construir_params(WIDGETS["demanda"], datetime(2025, 10, 1), datetime(2025, 10, 1, 23, 59)))
-
-    datos = pedir_widget(WIDGETS["demanda"], datetime(2025, 10, 1), datetime(2025, 10, 1, 23, 59))
-    print(len(datos["included"][0]["attributes"]["values"]))
-
-    generacion_mal = {**WIDGETS["generacion"], "time_trunc": "hour"}
-    try:
-        pedir_widget(generacion_mal, datetime(2025, 10, 1), datetime(2025, 10, 1, 23, 59))
-    except requests.HTTPError as e:
-        print("Error esperado:", e.response.status_code, e.response.json())

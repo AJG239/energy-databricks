@@ -1,4 +1,4 @@
-# ADR 0001: Landing inmutable con idempotencia en silver
+# ADR 0002: Landing inmutable con idempotencia en silver
 
 - Estado: Aceptado
 - Fecha: 17/11/2026

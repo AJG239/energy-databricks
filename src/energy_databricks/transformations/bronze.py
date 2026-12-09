@@ -13,8 +13,9 @@ def cargar_bronze(spark: SparkSession, ruta_landing: str, ruta_checkpoint: str, 
         .writeStream.option("checkpointLocation", ruta_checkpoint)
         .trigger(availableNow=True)
         .toTable(tabla)
-        .awaitTermination(),
-        spark.sql(
-            f"COMMENT ON TABLE {tabla} IS 'JSON de la API de REE tal cual llegan a landing, uno por fila, con widget, ingesta, _source_file e _ingested_at.'"
-        ),
+        .awaitTermination()
+    )
+
+    spark.sql(
+        f"COMMENT ON TABLE {tabla} IS 'JSON de la API de REE tal cual llegan a landing, uno por fila, con widget, ingesta, _source_file e _ingested_at.'"
     )

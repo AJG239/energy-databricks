@@ -81,7 +81,7 @@ def separar_invalida(df: DataFrame) -> tuple[DataFrame, DataFrame]:
         F.when(F.col("valor").isNull(), "valor nulo")
         .when(F.col("ts_utc").isNull(), "ts_utc nulo")
         .when(F.col("version").isNull(), "version nula")
-        .when((F.col("widget") == "demanda") & (F.col("valor") <= 0), "demanda < 0")
+        .when((F.col("widget") == "demanda") & (F.col("valor") <= 0), "demanda no positiva")
     )
 
     df_comprobar = df.withColumn("comprobar", comprobar)

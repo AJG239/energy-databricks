@@ -4,7 +4,7 @@ from pathlib import Path
 
 from energy_databricks.ingestion.ingestar import ingestar
 
-MAX_DIAS = 7
+DIAS_VENTANA = 7
 
 
 def calcular_rango(inicio: str, fin: str, hoy: datetime) -> tuple[datetime, datetime]:
@@ -17,7 +17,7 @@ def calcular_rango(inicio: str, fin: str, hoy: datetime) -> tuple[datetime, date
     if inicio:
         inicio_dt = datetime.strptime(inicio, "%Y-%m-%d")
     else:
-        inicio_dt = fin_dt - timedelta(days=MAX_DIAS - 1)
+        inicio_dt = fin_dt - timedelta(days=DIAS_VENTANA - 1)
 
     return inicio_dt, fin_dt + timedelta(hours=23, minutes=59)
 

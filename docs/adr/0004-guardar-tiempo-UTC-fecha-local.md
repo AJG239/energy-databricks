@@ -1,7 +1,7 @@
 # ADR 0004: Guardar el tiempo en UTC y añadir la fecha local
 
 - Estado: Aceptado
-- Fecha: 2026-12-03
+- Fecha: 03/12/2026
 
 ## Contexto
 

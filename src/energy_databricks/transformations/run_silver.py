@@ -6,11 +6,11 @@ from energy_databricks.transformations.silver import cargar_silver
 
 
 def main():
-    parser = argparse.ArgumentParser(description="De bronze a silver con AutoLoader")
+    parser = argparse.ArgumentParser(description="De bronze a silver")
 
-    parser.add_argument("--bronze", default=True)
-    parser.add_argument("--checkpoint", default=True)
-    parser.add_argument("--silver", default=True)
+    parser.add_argument("--bronze", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--silver", required=True)
 
     args = parser.parse_args()
 

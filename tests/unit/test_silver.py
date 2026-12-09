@@ -202,10 +202,10 @@ def test_separar_manda_a_comprobacion_las_filas_invalidas(spark):
     validas, invalidas = separar_invalida(aplanar(bronze))
 
     assert validas.count() == 1
-    assert sorted(r["comprobar"] for r in invalidas.collect()) == ["demanda < 0", "valor nulo"]
+    assert sorted(r["comprobar"] for r in invalidas.collect()) == ["demanda no positiva", "valor nulo"]
 
 
-def test_precios_negativo_comprobar_filas_invalidas(spark):
+def test_precios_negativo_es_valido(spark):
     bronze = spark.createDataFrame(
         [
             fila_bronze(
@@ -230,3 +230,31 @@ def test_precios_negativo_comprobar_filas_invalidas(spark):
 
     assert invalidas.count() == 0
     assert validas.first()["valor"] == -5.0
+
+
+def test_separar_ts_utc_y_version_nulas(spark):
+    bronze = spark.createDataFrame(
+        [
+            fila_bronze(
+                "precios",
+                [
+                    ("1001", "PVPC", None, None, [("2025-01-01T00:00:00.000+01:00", 130.0)]),
+                ],
+                fichero="f1.json",
+            ),
+            fila_bronze(
+                "precios",
+                [
+                    ("1001", "PVPC", None, "2025-03-14T10:00:00.000+01:00", [(None, 130.0)]),
+                ],
+                fichero="f2.json",
+            ),
+        ],
+        ESQUEMA_BRONZE,
+    )
+
+    validas, invalidas = separar_invalida(aplanar(bronze))
+
+    assert validas.count() == 0
+    assert invalidas.count() == 2
+    assert sorted(r["comprobar"] for r in invalidas.collect()) == ["ts_utc nulo", "version nula"]
