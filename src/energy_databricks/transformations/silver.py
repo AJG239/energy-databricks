@@ -5,6 +5,19 @@ CLAVE = ["widget", "indicador_id", "ts_utc"]
 
 
 def aplanar(bronze: DataFrame) -> DataFrame:
+    """
+    Pasa el JSON de bronze a formato largo: una fila por widget, indicador e instante.
+
+    `ts_utc` se obtiene del desfase que trae REE y `fecha_local` es el día en Madrid
+    (ver ADR 0004). `version` es el `last-update` del indicador.
+
+    Args:
+        bronze: filas de bronze (una por fichero de landing).
+
+    Returns:
+        DataFrame con las columnas de silver, todavía sin deduplicar ni validar.
+    """
+
     df_1 = bronze.select("widget", F.explode("included").alias("ind"), "_source_file", "_ingested_at")
 
     df_2 = df_1.select(
@@ -35,6 +48,19 @@ def aplanar(bronze: DataFrame) -> DataFrame:
 
 
 def deduplicar(df: DataFrame) -> DataFrame:
+    """
+    Deja una sola fila por clave (`CLAVE`), la de la revisión más reciente de REE.
+
+    Si dos filas tienen la misma `version`, gana la de `_source_file` mayor, que es la
+    de la ingesta más reciente porque la ruta empieza por `ingesta=AAAA-MM-DD`.
+
+    Args:
+        df: filas aplanadas.
+
+    Returns:
+        DataFrame sin claves repetidas.
+    """
+
     window = Window.partitionBy(CLAVE).orderBy(F.col("version").desc(), F.col("_source_file").desc())
 
     sin_duplicados = df.withColumn("rn", F.row_number().over(window)).filter("rn = 1").drop("rn")
@@ -43,6 +69,17 @@ def deduplicar(df: DataFrame) -> DataFrame:
 
 
 def merge_silver(df: DataFrame, tabla: str) -> None:
+    """
+    Inserta o actualiza las filas en la tabla silver con un MERGE.
+
+    Crea la tabla si no existe. Una clave nueva se inserta; una existente solo se
+    actualiza si llega una `version` más nueva, así repetir un lote no cambia nada.
+
+    Args:
+        df: filas válidas y sin duplicados.
+        tabla: nombre completo de la tabla silver.
+    """
+
     spark = df.sparkSession
 
     crear_tabla_silver(spark, tabla)
@@ -60,6 +97,18 @@ def merge_silver(df: DataFrame, tabla: str) -> None:
 
 
 def cargar_silver(spark: SparkSession, tabla_bronze: str, ruta_checkpoint: str, tabla_silver: str) -> None:
+    """
+    Procesa de forma incremental lo nuevo de bronze y lo lleva a silver.
+
+    Lee bronze como stream (`availableNow`) y, por cada lote: aplana, separa las filas
+    no válidas, deduplica y hace el MERGE. Las no válidas se añaden a `{tabla_silver}_datos_no_validos`.
+
+    Args:
+        spark: sesión de Spark.
+        tabla_bronze: nombre completo de la tabla bronze.
+        ruta_checkpoint: carpeta del checkpoint de este stream.
+        tabla_silver: nombre completo de la tabla silver.
+    """
 
     def procesar_por_lote(lote: DataFrame, id_lote: int) -> None:
         valido, invalido = separar_invalida(aplanar(lote))
@@ -77,6 +126,18 @@ def cargar_silver(spark: SparkSession, tabla_bronze: str, ruta_checkpoint: str, 
 
 
 def separar_invalida(df: DataFrame) -> tuple[DataFrame, DataFrame]:
+    """
+    Separa las filas válidas de las que no pasan las reglas de calidad.
+
+    Reglas, en este orden: valor nulo, `ts_utc` nulo, `version` nula y demanda no positiva. Los precios pueden ser 0 o negativos.
+
+    Args:
+        df: filas aplanadas.
+
+    Returns:
+        Tupla (validas, invalidas). `invalidas` lleva la columna `comprobar` con la primera regla que incumple.
+    """
+
     comprobar = (
         F.when(F.col("valor").isNull(), "valor nulo")
         .when(F.col("ts_utc").isNull(), "ts_utc nulo")
@@ -93,6 +154,14 @@ def separar_invalida(df: DataFrame) -> tuple[DataFrame, DataFrame]:
 
 
 def crear_tabla_silver(spark: SparkSession, tabla: str) -> None:
+    """
+    Crea la tabla silver con su esquema y comentarios si todavía no existe.
+
+    Args:
+        spark: sesión de Spark.
+        tabla: nombre completo de la tabla silver.
+    """
+
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {tabla} (
             widget        STRING    COMMENT 'Widget de REE: precios, demanda o generacion',

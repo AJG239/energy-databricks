@@ -6,6 +6,10 @@ from energy_databricks.transformations.silver import cargar_silver
 
 
 def main():
+    """
+    Entry point `silver`: lee los argumentos del job y llama a `cargar_silver`.
+    """
+
     parser = argparse.ArgumentParser(description="De bronze a silver")
 
     parser.add_argument("--bronze", required=True)
