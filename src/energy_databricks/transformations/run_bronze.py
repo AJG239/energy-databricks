@@ -6,11 +6,15 @@ from energy_databricks.transformations.bronze import cargar_bronze
 
 
 def main():
+    """
+    Entry point `bronze`: lee los argumentos del job y llama a `cargar_bronze`.
+    """
+
     parser = argparse.ArgumentParser(description="De landing a bronze con AutoLoader")
 
-    parser.add_argument("--landing", default=True)
-    parser.add_argument("--checkpoint", default=True)
-    parser.add_argument("--tabla", default=True)
+    parser.add_argument("--landing", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--tabla", required=True)
 
     args = parser.parse_args()
 
