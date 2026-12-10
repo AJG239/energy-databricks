@@ -3,8 +3,7 @@ from pyspark.sql.functions import col, current_timestamp
 
 
 def cargar_bronze(spark: SparkSession, ruta_landing: str, ruta_checkpoint: str, tabla: str) -> None:
-    """
-    Carga en bronze los JSON nuevos de landing con Auto Loader.
+    """Carga en bronze los JSON nuevos de landing con Auto Loader.
 
     Procesa solo los ficheros que no estén en el checkpoint (`availableNow`) y espera
     a que termine. Añade `_source_file` e `_ingested_at` y el comentario de la tabla.
@@ -15,7 +14,6 @@ def cargar_bronze(spark: SparkSession, ruta_landing: str, ruta_checkpoint: str, 
         ruta_checkpoint: carpeta del checkpoint; el esquema inferido se guarda en `/schema`.
         tabla: nombre completo de la tabla bronze (`catalogo.schema.tabla`).
     """
-
     (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")

@@ -10,8 +10,7 @@ from energy_databricks.ingestion.ree_client import pedir_widget, trocear_rango
 
 
 def ingestar(nombre: str, inicio: datetime, fin: datetime, base: Path, momento: datetime | None = None) -> list[Path]:
-    """
-    Descarga un widget de REE por tramos y guarda cada tramo en landing.
+    """Descarga un widget de REE por tramos y guarda cada tramo en landing.
 
     Args:
         nombre: clave del widget en WIDGETS (p. ej. "demanda").
@@ -27,7 +26,6 @@ def ingestar(nombre: str, inicio: datetime, fin: datetime, base: Path, momento: 
         ValueError: si el widget no existe.
         RuntimeError: si falló algún tramo (los demás se guardan igualmente).
     """
-
     if nombre not in WIDGETS:
         raise ValueError(f"Widget '{nombre}' no existe. Opciones: {list(WIDGETS)}")
 
