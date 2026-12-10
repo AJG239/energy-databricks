@@ -7,8 +7,7 @@ from energy_databricks.ingestion.config import BASE_URL, FORMATO_FECHA
 
 
 def trocear_rango(inicio: datetime, fin: datetime, max_dias: int) -> list[tuple[datetime, datetime]]:
-    """
-    Divide un rango de fechas en tramos consecutivos de como mucho `max_dias` días.
+    """Divide un rango de fechas en tramos consecutivos de como mucho `max_dias` días.
 
     Cada tramo acaba un minuto antes de que empiece el siguiente, así ningún instante cae en dos tramos ni queda fuera.
 
@@ -23,7 +22,6 @@ def trocear_rango(inicio: datetime, fin: datetime, max_dias: int) -> list[tuple[
     Raises:
         ValueError: si `max_dias` no es positivo o `inicio` es posterior a `fin`.
     """
-
     if max_dias <= 0:
         raise ValueError("los días deben ser mayores que 0")
 
@@ -45,8 +43,7 @@ def trocear_rango(inicio: datetime, fin: datetime, max_dias: int) -> list[tuple[
 
 
 def construir_params(cfg: dict, inicio: datetime, fin: datetime) -> dict:
-    """
-    Construye los parámetros de la petición a la API de REE.
+    """Construye los parámetros de la petición a la API de REE.
 
     No modifica `cfg`.
 
@@ -59,7 +56,6 @@ def construir_params(cfg: dict, inicio: datetime, fin: datetime) -> dict:
         Diccionario con `start_date`, `end_date` (formato `FORMATO_FECHA`),
         `time_trunc` y, si el widget tiene `geo`, sus parámetros geográficos.
     """
-
     params = {
         "start_date": inicio.strftime(FORMATO_FECHA),
         "end_date": fin.strftime(FORMATO_FECHA),
@@ -73,10 +69,7 @@ def construir_params(cfg: dict, inicio: datetime, fin: datetime) -> dict:
 
 
 def es_transitorio(exc: Exception) -> bool:
-    """
-    Indica si un error merece reintento: red, 429 o 5xx sí; el resto no.
-    """
-
+    """Indica si un error merece reintento: red, 429 o 5xx sí; el resto no."""
     if isinstance(exc, (requests.Timeout, requests.ConnectionError)):
         return True
 
@@ -99,8 +92,7 @@ def es_transitorio(exc: Exception) -> bool:
     reraise=True,  # si se agotan los intentos, lanza el error original
 )
 def pedir_widget(cfg: dict, inicio: datetime, fin: datetime) -> dict:
-    """
-    Pide un widget a la API de REE y devuelve el JSON de la respuesta.
+    """Pide un widget a la API de REE y devuelve el JSON de la respuesta.
 
     Vuelve ha intentar solo los errores transitorios (ver `es_transitorio`): hasta 4 intentos con esperas de 1, 2 y 4 segundos.
 
@@ -116,7 +108,6 @@ def pedir_widget(cfg: dict, inicio: datetime, fin: datetime) -> dict:
         requests.HTTPError: si REE responde con error (4xx al momento, 5xx tras los reintentos).
         requests.RequestException: si falla la red tras los reintentos.
     """
-
     url = f"{BASE_URL}{cfg['category']}/{cfg['widget']}"
     params = construir_params(cfg, inicio, fin)
 

@@ -8,8 +8,7 @@ DIAS_VENTANA = 7
 
 
 def calcular_rango(inicio: str, fin: str, hoy: datetime) -> tuple[datetime, datetime]:
-    """
-    Calcula el rango de días a descargar a partir de los argumentos del job.
+    """Calcula el rango de días a descargar a partir de los argumentos del job.
 
     Sin `fin`, se usa ayer. Sin `inicio`, los `DIAS_VENTANA` días que acaban en `fin`
     (así la ejecución diaria recoge las revisiones recientes de REE).
@@ -39,8 +38,7 @@ def calcular_rango(inicio: str, fin: str, hoy: datetime) -> tuple[datetime, date
 
 
 def main():
-    """
-    Entry point `ingesta`: descarga los widgets pedidos y los guarda en landing.
+    """Entry point `ingesta`: descarga los widgets pedidos y los guarda en landing.
 
     Si un widget falla, sigue con los demás y avisa al final.
 
